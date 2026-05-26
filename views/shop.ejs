@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Shop</title>
+  <style>
+    body { font-family: Poppins, sans-serif; background: #f7f7f7; margin: 0; }
+    header { background: #5563DE; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+    .cart-icon { cursor: pointer; background: #fff; color: #5563DE; padding: 8px 15px; border-radius: 5px; font-weight: bold; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; padding: 40px; }
+    .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: hidden; text-align: center; }
+    .card img { width: 100%; height: 200px; object-fit: cover; }
+    .card h3 { margin: 10px 0; }
+    .price { color: green; font-weight: bold; }
+    button { background: #00C9A7; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Shop</h1>
+    <div class="cart-icon" onclick="goToCart()">🛒 Cart</div>
+  </header>
+
+  <div class="grid" id="productGrid"></div>
+
+  <script>
+    // Load all products
+    async function loadProducts() {
+      const res = await fetch('/users/products');
+      const products = await res.json();
+
+      const grid = document.getElementById('productGrid');
+      grid.innerHTML = products.map(p => `
+        <div class="card">
+          <img src="${p.image || '/images/default.jpg'}" alt="${p.name}" />
+          <h3>${p.name}</h3>
+          <p>${p.description}</p>
+          <p class="price">₹${p.price}</p>
+          <button onclick="addToCart('${p._id}')">Add to Cart</button>
+        </div>
+      `).join('');
+    }
+
+    // Add product to cart
+    async function addToCart(productId) {
+      const res = await fetch('/users/cart', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId })
+      });
+
+      const data = await res.json();
+      if (res.status === 401) {
+        alert("Please log in first!");
+        window.location.href = '/login';
+      } else {
+        alert(data.message);
+      }
+    }
+
+    // Go to cart
+    async function goToCart() {
+      const res = await fetch('/users/check-auth');
+      const data = await res.json();
+
+      if (data.authenticated) {
+        window.location.href = '/users/cart';
+      } else {
+        alert("Please log in first!");
+        window.location.href = '/login';
+      }
+    }
+
+    loadProducts();
+  </script>
+</body>
+</html>
